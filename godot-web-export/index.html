@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Rolling Cube</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            max-width: 800px;
+            max-height: 600px;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0, 150, 255, 0.3);
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(10, 10, 30, 0.95);
+            border-radius: 8px;
+            z-index: 10;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-size: 3rem;
+            color: #00d4ff;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        h2 {
+            font-size: 2rem;
+            color: #ff6b6b;
+            margin-bottom: 15px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #aaa;
+            margin-bottom: 30px;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            max-width: 90%;
+        }
+
+        .instructions h3 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .instructions p {
+            color: #ccc;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .high-score-display {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(255, 165, 0, 0.1));
+            border: 2px solid rgba(255, 215, 0, 0.5);
+            padding: 15px 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .high-score-display h3 {
+            color: #ffd700;
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        .high-score-display .score {
+            color: #fff;
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .high-score-display .player {
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        .leaderboard {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            max-width: 90%;
+            width: 300px;
+        }
+
+        .leaderboard h3 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        .leaderboard-entry {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ccc;
+            font-size: 0.9rem;
+        }
+
+        .leaderboard-entry:last-child {
+            border-bottom: none;
+        }
+
+        .leaderboard-entry .rank {
+            color: #ffd700;
+            width: 25px;
+        }
+
+        .leaderboard-entry .name {
+            flex: 1;
+            text-align: left;
+            padding: 0 10px;
+        }
+
+        .leaderboard-entry .entry-score {
+            color: #00d4ff;
+        }
+
+        .name-input-container {
+            margin-bottom: 20px;
+        }
+
+        .name-input-container label {
+            color: #aaa;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .name-input-container input {
+            padding: 10px 15px;
+            font-size: 1rem;
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            width: 200px;
+            text-align: center;
+        }
+
+        .name-input-container input:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: #fff;
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.6);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #ff6b6b, #cc5555);
+            color: #fff;
+            box-shadow: 0 5px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.6);
+        }
+
+        .stats {
+            color: #fff;
+            font-size: 1.2rem;
+            margin: 15px 0;
+        }
+
+        .new-high-score {
+            color: #ffd700;
+            font-size: 1.5rem;
+            animation: pulse 0.5s ease infinite alternate;
+            margin-bottom: 15px;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); opacity: 0.8; }
+            to { transform: scale(1.1); opacity: 1; }
+        }
+
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1rem;
+            z-index: 5;
+        }
+
+        #hud .hud-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #hud .hud-label {
+            font-size: 0.7rem;
+            color: #aaa;
+            text-transform: uppercase;
+        }
+
+        #hud .hud-value {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+
+        #hud .hud-value.best {
+            color: #ffd700;
+        }
+
+        #mobileControls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+            z-index: 5;
+        }
+
+        .control-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 5px 0;
+        }
+
+        .control-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(0, 212, 255, 0.3);
+            border: 2px solid rgba(0, 212, 255, 0.5);
+            color: #fff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .control-btn:active {
+            background: rgba(0, 212, 255, 0.6);
+            transform: scale(0.95);
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 2rem; }
+            h2 { font-size: 1.5rem; }
+            .btn { padding: 12px 30px; font-size: 1rem; }
+            .instructions { padding: 15px 20px; }
+            #mobileControls { display: block; }
+            #hud { font-size: 0.85rem; }
+        }
+
+        @media (pointer: coarse) {
+            #mobileControls { display: block; }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="hud" class="hidden">
+            <div class="hud-item">
+                <span class="hud-label">Distance</span>
+                <span id="distanceDisplay" class="hud-value">0m</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Best</span>
+                <span id="bestDisplay" class="hud-value best">0m</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Speed</span>
+                <span id="speedDisplay" class="hud-value">0</span>
+            </div>
+        </div>
+
+        <div id="mobileControls" class="hidden">
+            <div class="control-row">
+                <button class="control-btn" id="btnUp">▲</button>
+            </div>
+            <div class="control-row">
+                <button class="control-btn" id="btnLeft">◀</button>
+                <button class="control-btn" id="btnDown">▼</button>
+                <button class="control-btn" id="btnRight">▶</button>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="startScreen" class="screen">
+            <h1>🎲 Rolling Cube</h1>
+            <p class="subtitle">Roll the cube through narrow paths without falling off!</p>
+            
+            <div id="startHighScore" class="high-score-display">
+                <h3>🏆 High Score</h3>
+                <div class="score" id="startHighScoreValue">0m</div>
+                <div class="player" id="startHighScorePlayer">-</div>
+            </div>
+
+            <div id="startLeaderboard" class="leaderboard hidden">
+                <h3>📊 Top Scores</h3>
+                <div id="startLeaderboardList"></div>
+            </div>
+            
+            <div class="instructions">
+                <h3>🎮 Controls</h3>
+                <p>
+                    <strong>Desktop:</strong> Arrow keys to move<br>
+                    ↑ Speed up | ↓ Brake | ← → Steer<br><br>
+                    <strong>Mobile:</strong> Use on-screen buttons
+                </p>
+            </div>
+
+            <div class="name-input-container">
+                <label for="playerNameInput">Your Name</label>
+                <input type="text" id="playerNameInput" placeholder="Enter name" maxlength="15">
+            </div>
+            
+            <button class="btn btn-primary" id="startBtn">Start Game</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="screen hidden">
+            <h2>💀 Game Over!</h2>
+            <p class="subtitle">You fell off the path!</p>
+            <div id="gameOverNewHighScore" class="new-high-score hidden">🎉 New High Score!</div>
+            <p class="stats">Distance: <span id="finalDistance">0</span>m</p>
+            <p class="stats">High Score: <span id="gameOverHighScore">0</span>m</p>
+            
+            <div id="gameOverLeaderboard" class="leaderboard">
+                <h3>📊 Top Scores</h3>
+                <div id="gameOverLeaderboardList"></div>
+            </div>
+            
+            <button class="btn btn-secondary" id="restartBtn">Try Again</button>
+            <button class="btn btn-primary" id="menuBtn">Main Menu</button>
+        </div>
+
+        <!-- Victory Screen -->
+        <div id="victoryScreen" class="screen hidden">
+            <h1>🎉 Level Complete!</h1>
+            <p class="subtitle">Amazing! You reached the end!</p>
+            <div id="victoryNewHighScore" class="new-high-score hidden">🏆 New High Score!</div>
+            <p class="stats">Final Distance: <span id="victoryDistance">0</span>m</p>
+            <p class="stats">High Score: <span id="victoryHighScore">0</span>m</p>
+            
+            <div id="victoryLeaderboard" class="leaderboard">
+                <h3>📊 Top Scores</h3>
+                <div id="victoryLeaderboardList"></div>
+            </div>
+            
+            <button class="btn btn-primary" id="nextLevelBtn">Play Again</button>
+            <button class="btn btn-secondary" id="victoryMenuBtn">Main Menu</button>
+        </div>
+    </div>
+
+    <script>
+        // Game Configuration
+        const CONFIG = {
+            pathWidth: 80,
+            cubeSize: 30,
+            gravity: 0.5,
+            maxSpeed: 8,
+            acceleration: 0.15,
+            deceleration: 0.05,
+            turnSpeed: 4,
+            pathLength: 3000,
+            segmentLength: 100
+        };
+
+        // Game State
+        let gameState = {
+            running: false,
+            cube: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rotation: 0 },
+            camera: { x: 0, y: 0, z: 0 },
+            path: [],
+            distance: 0,
+            speed: 0,
+            falling: false,
+            won: false
+        };
+
+        // Player Data
+        let playerData = {
+            name: '',
+            highScore: 0,
+            scores: [],
+            lastPlayerName: ''
+        };
+
+        // Input State
+        let keys = {
+            up: false,
+            down: false,
+            left: false,
+            right: false
+        };
+
+        // Canvas and Context
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // DOM Elements
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const victoryScreen = document.getElementById('victoryScreen');
+        const hud = document.getElementById('hud');
+        const mobileControls = document.getElementById('mobileControls');
+        const playerNameInput = document.getElementById('playerNameInput');
+
+        // Game ID for Applaa storage
+        const GAME_ID = 'rolling-cube';
+
+        // Initialize
+        function init() {
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Initialize high score display to 0 immediately
+            updateHighScoreDisplays();
+            
+            // Load game data
+            loadGameData();
+            
+            // Setup controls
+            setupKeyboardControls();
+            setupMobileControls();
+            setupButtons();
+        }
+
+        function resizeCanvas() {
+            const container = document.getElementById('gameContainer');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+
+        // Applaa Game Storage Integration
+        function loadGameData() {
+            // Request data from Applaa storage
+            window.parent.postMessage({
+                type: 'applaa-game-load-data',
+                gameId: GAME_ID
+            }, '*');
+        }
+
+        function saveScore(playerName, score) {
+            window.parent.postMessage({
+                type: 'applaa-game-save-score',
+                gameId: GAME_ID,
+                playerName: playerName,
+                score: score
+            }, '*');
+        }
+
+        // Listen for Applaa storage responses
+        window.addEventListener('message', (event) => {
+            if (event.data.type === 'applaa-game-data-loaded') {
+                const data = event.data.data;
+                if (data) {
+                    playerData.highScore = data.highScore || 0;
+                    playerData.scores = data.scores || [];
+                    playerData.lastPlayerName = data.lastPlayerName || '';
+                    
+                    // Pre-fill player name
+                    if (playerData.lastPlayerName) {
+                        playerNameInput.value = playerData.lastPlayerName;
+                    }
+                    
+                    updateHighScoreDisplays();
+                    updateLeaderboards();
+                }
+            } else if (event.data.type === 'applaa-game-score-saved') {
+                const data = event.data.data;
+                if (data) {
+                    playerData.highScore = data.highScore || 0;
+                    playerData.scores = data.scores || [];
+                    updateHighScoreDisplays();
+                    updateLeaderboards();
+                }
+            }
+        });
+
+        function updateHighScoreDisplays() {
+            const highScoreText = playerData.highScore + 'm';
+            const playerText = playerData.lastPlayerName || '-';
+            
+            // Start screen
+            document.getElementById('startHighScoreValue').textContent = highScoreText;
+            document.getElementById('startHighScorePlayer').textContent = playerText;
+            
+            // HUD
+            document.getElementById('bestDisplay').textContent = highScoreText;
+            
+            // Game over
+            document.getElementById('gameOverHighScore').textContent = playerData.highScore;
+            
+            // Victory
+            document.getElementById('victoryHighScore').textContent = playerData.highScore;
+        }
+
+        function updateLeaderboards() {
+            const topScores = playerData.scores.slice(0, 5);
+            
+            const createLeaderboardHTML = (scores) => {
+                if (scores.length === 0) return '<p style="color:#666;text-align:center;font-size:0.9rem;">No scores yet</p>';
+                return scores.map((s, i) => `
+                    <div class="leaderboard-entry">
+                        <span class="rank">${i + 1}.</span>
+                        <span class="name">${s.playerName || 'Anonymous'}</span>
+                        <span class="entry-score">${s.score}m</span>
+                    </div>
+                `).join('');
+            };
+
+            const html = createLeaderboardHTML(topScores);
+            
+            document.getElementById('startLeaderboardList').innerHTML = html;
+            document.getElementById('gameOverLeaderboardList').innerHTML = html;
+            document.getElementById('victoryLeaderboardList').innerHTML = html;
+            
+            // Show leaderboard if there are scores
+            if (topScores.length > 0) {
+                document.getElementById('startLeaderboard').classList.remove('hidden');
+            }
+        }
+
+        // Controls Setup
+        function setupKeyboardControls() {
+            document.addEventListener('keydown', (e) => {
+                if (!gameState.running) return;
+                switch(e.key) {
+                    case 'ArrowUp': keys.up = true; e.preventDefault(); break;
+                    case 'ArrowDown': keys.down = true; e.preventDefault(); break;
+                    case 'ArrowLeft': keys.left = true; e.preventDefault(); break;
+                    case 'ArrowRight': keys.right = true; e.preventDefault(); break;
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                switch(e.key) {
+                    case 'ArrowUp': keys.up = false; break;
+                    case 'ArrowDown': keys.down = false; break;
+                    case 'ArrowLeft': keys.left = false; break;
+                    case 'ArrowRight': keys.right = false; break;
+                }
+            });
+        }
+
+        function setupMobileControls() {
+            const btnUp = document.getElementById('btnUp');
+            const btnDown = document.getElementById('btnDown');
+            const btnLeft = document.getElementById('btnLeft');
+            const btnRight = document.getElementById('btnRight');
+
+            const addTouchEvents = (btn, key) => {
+                btn.addEventListener('touchstart', (e) => { keys[key] = true; e.preventDefault(); });
+                btn.addEventListener('touchend', (e) => { keys[key] = false; e.preventDefault(); });
+                btn.addEventListener('mousedown', () => keys[key] = true);
+                btn.addEventListener('mouseup', () => keys[key] = false);
+                btn.addEventListener('mouseleave', () => keys[key] = false);
+            };
+
+            addTouchEvents(btnUp, 'up');
+            addTouchEvents(btnDown, 'down');
+            addTouchEvents(btnLeft, 'left');
+            addTouchEvents(btnRight, 'right');
+        }
+
+        function setupButtons() {
+            document.getElementById('startBtn').addEventListener('click', startGame);
+            document.getElementById('restartBtn').addEventListener('click', startGame);
+            document.getElementById('menuBtn').addEventListener('click', showMainMenu);
+            document.getElementById('nextLevelBtn').addEventListener('click', startGame);
+            document.getElementById('victoryMenuBtn').addEventListener('click', showMainMenu);
+        }
+
+        // Path Generation
+        function generatePath() {
+            gameState.path = [];
+            let x = 0;
+            let z = 0;
+            let direction = 0; // 0 = forward
+
+            for (let i = 0; i < CONFIG.pathLength / CONFIG.segmentLength; i++) {
+                // Randomly change direction sometimes
+                if (i > 2 && Math.random() < 0.15) {
+                    direction += (Math.random() - 0.5) * 0.8;
+                    direction = Math.max(-0.5, Math.min(0.5, direction));
+                }
+
+                // Path width variation
+                let width = CONFIG.pathWidth;
+                if (i > 5 && Math.random() < 0.1) {
+                    width = CONFIG.pathWidth * 0.7; // Narrow section
+                }
+
+                // Create gaps occasionally
+                let hasGap = i > 8 && Math.random() < 0.05;
+
+                gameState.path.push({
+                    x: x,
+                    z: z,
+                    width: width,
+                    direction: direction,
+                    hasGap: hasGap,
+                    isEnd: i === Math.floor(CONFIG.pathLength / CONFIG.segmentLength) - 1
+                });
+
+                // Move to next segment
+                x += Math.sin(direction) * CONFIG.segmentLength;
+                z += CONFIG.segmentLength;
+            }
+        }
+
+        // Game Functions
+        function startGame() {
+            // Get player name
+            playerData.name = playerNameInput.value.trim() || 'Player';
+            
+            // Reset game state
+            gameState = {
+                running: true,
+                cube: { 
+                    x: 0, 
+                    y: CONFIG.cubeSize / 2, 
+                    z: 50, 
+                    vx: 0, 
+                    vy: 0, 
+                    vz: 2, 
+                    rotation: 0 
+                },
+                camera: { x: 0, y: 150, z: -100 },
+                path: [],
+                distance: 0,
+                speed: 2,
+                falling: false,
+                won: false
+            };
+
+            // Reset keys
+            keys = { up: false, down: false, left: false, right: false };
+
+            // Generate new path
+            generatePath();
+
+            // Hide screens, show HUD
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            victoryScreen.classList.add('hidden');
+            hud.classList.remove('hidden');
+            mobileControls.classList.remove('hidden');
+
+            // Start game loop
+            requestAnimationFrame(gameLoop);
+        }
+
+        function showMainMenu() {
+            gameState.running = false;
+            startScreen.classList.remove('hidden');
+            gameOverScreen.classList.add('hidden');
+            victoryScreen.classList.add('hidden');
+            hud.classList.add('hidden');
+            mobileControls.classList.add('hidden');
+            
+            updateHighScoreDisplays();
+            updateLeaderboards();
+        }
+
+        function endGame(won) {
+            gameState.running = false;
+            gameState.won = won;
+
+            const finalScore = Math.floor(gameState.distance);
+            const isNewHighScore = finalScore > playerData.highScore;
+
+            // Save score to Applaa storage
+            saveScore(playerData.name, finalScore);
+
+            // Update local high score if new record
+            if (isNewHighScore) {
+                playerData.highScore = finalScore;
+            }
+
+            // Hide HUD and mobile controls
+            hud.classList.add('hidden');
+            mobileControls.classList.add('hidden');
+
+            if (won) {
+                document.getElementById('victoryDistance').textContent = finalScore;
+                document.getElementById('victoryHighScore').textContent = playerData.highScore;
+                document.getElementById('victoryNewHighScore').classList.toggle('hidden', !isNewHighScore);
+                victoryScreen.classList.remove('hidden');
+            } else {
+                document.getElementById('finalDistance').textContent = finalScore;
+                document.getElementById('gameOverHighScore').textContent = playerData.highScore;
+                document.getElementById('gameOverNewHighScore').classList.toggle('hidden', !isNewHighScore);
+                gameOverScreen.classList.remove('hidden');
+            }
+        }
+
+        // Game Loop
+        function gameLoop() {
+            if (!gameState.running) return;
+
+            update();
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            const cube = gameState.cube;
+
+            // Handle input
+            if (keys.up) {
+                gameState.speed = Math.min(gameState.speed + CONFIG.acceleration, CONFIG.maxSpeed);
+            }
+            if (keys.down) {
+                gameState.speed = Math.max(gameState.speed - CONFIG.acceleration * 2, 1);
+            }
+            if (keys.left) {
+                cube.vx = -CONFIG.turnSpeed;
+            } else if (keys.right) {
+                cube.vx = CONFIG.turnSpeed;
+            } else {
+                cube.vx *= 0.9; // Friction
+            }
+
+            // Apply movement
+            cube.x += cube.vx * 0.5;
+            cube.z += gameState.speed;
+            cube.rotation += gameState.speed * 0.1;
+
+            // Update distance
+            gameState.distance = cube.z / 10;
+
+            // Check if on path
+            const onPath = isOnPath(cube.x, cube.z);
+            
+            if (!onPath && !gameState.falling) {
+                gameState.falling = true;
+                cube.vy = -2;
+            }
+
+            // Apply gravity if falling
+            if (gameState.falling) {
+                cube.vy -= CONFIG.gravity;
+                cube.y += cube.vy;
+
+                if (cube.y < -200) {
+                    endGame(false);
+                    return;
+                }
+            }
+
+            // Check for victory
+            const currentSegment = getCurrentSegment(cube.z);
+            if (currentSegment && currentSegment.isEnd) {
+                endGame(true);
+                return;
+            }
+
+            // Update camera to follow cube
+            gameState.camera.x = cube.x * 0.5;
+            gameState.camera.z = cube.z - 150;
+
+            // Update HUD
+            document.getElementById('distanceDisplay').textContent = Math.floor(gameState.distance) + 'm';
+            document.getElementById('speedDisplay').textContent = Math.floor(gameState.speed * 10);
+        }
+
+        function isOnPath(x, z) {
+            const segment = getCurrentSegment(z);
+            if (!segment) return false;
+            if (segment.hasGap) return false;
+
+            const pathCenterX = segment.x;
+            const halfWidth = segment.width / 2;
+
+            return x >= pathCenterX - halfWidth && x <= pathCenterX + halfWidth;
+        }
+
+        function getCurrentSegment(z) {
+            const segmentIndex = Math.floor(z / CONFIG.segmentLength);
+            return gameState.path[segmentIndex] || null;
+        }
+
+        // Rendering
+        function render() {
+            // Clear canvas
+            ctx.fillStyle = '#0a0a1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw stars
+            drawStars();
+
+            // Draw path
+            drawPath();
+
+            // Draw cube
+            if (!gameState.falling || gameState.cube.y > -100) {
+                drawCube();
+            }
+        }
+
+        function drawStars() {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            for (let i = 0; i < 50; i++) {
+                const x = (i * 137 + gameState.camera.z * 0.1) % canvas.width;
+                const y = (i * 89) % (canvas.height * 0.6);
+                ctx.beginPath();
+                ctx.arc(x, y, 1, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawPath() {
+            const cube = gameState.cube;
+            const visibleRange = 15; // Number of segments to render
+
+            for (let i = -2; i < visibleRange; i++) {
+                const segmentIndex = Math.floor(cube.z / CONFIG.segmentLength) + i;
+                if (segmentIndex < 0 || segmentIndex >= gameState.path.length) continue;
+
+                constI'll continue and complete the file from where it left off.
+
+<applaa-write path="godot-web-export/index.html" description="Rolling Cube - A 3D-style web game where players control a cube rolling along narrow paths">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Rolling Cube</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            max-width: 800px;
+            max-height: 600px;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0, 150, 255, 0.3);
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(10, 10, 30, 0.95);
+            border-radius: 8px;
+            z-index: 10;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-size: 3rem;
+            color: #00d4ff;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        h2 {
+            font-size: 2rem;
+            color: #ff6b6b;
+            margin-bottom: 15px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #aaa;
+            margin-bottom: 30px;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            max-width: 90%;
+        }
+
+        .instructions h3 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .instructions p {
+            color: #ccc;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .high-score-display {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(255, 165, 0, 0.1));
+            border: 2px solid rgba(255, 215, 0, 0.5);
+            padding: 15px 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .high-score-display h3 {
+            color: #ffd700;
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        .high-score-display .score {
+            color: #fff;
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .high-score-display .player {
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        .leaderboard {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            max-width: 90%;
+            width: 300px;
+        }
+
+        .leaderboard h3 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        .leaderboard-entry {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ccc;
+            font-size: 0.9rem;
+        }
+
+        .leaderboard-entry:last-child {
+            border-bottom: none;
+        }
+
+        .leaderboard-entry .rank {
+            color: #ffd700;
+            width: 25px;
+        }
+
+        .leaderboard-entry .name {
+            flex: 1;
+            text-align: left;
+            padding: 0 10px;
+        }
+
+        .leaderboard-entry .entry-score {
+            color: #00d4ff;
+        }
+
+        .name-input-container {
+            margin-bottom: 20px;
+        }
+
+        .name-input-container label {
+            color: #aaa;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .name-input-container input {
+            padding: 10px 15px;
+            font-size: 1rem;
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            width: 200px;
+            text-align: center;
+        }
+
+        .name-input-container input:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: #fff;
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.6);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #ff6b6b, #cc5555);
+            color: #fff;
+            box-shadow: 0 5px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.6);
+        }
+
+        .stats {
+            color: #fff;
+            font-size: 1.2rem;
+            margin: 15px 0;
+        }
+
+        .new-high-score {
+            color: #ffd700;
+            font-size: 1.5rem;
+            animation: pulse 0.5s ease infinite alternate;
+            margin-bottom: 15px;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); opacity: 0.8; }
+            to { transform: scale(1.1); opacity: 1; }
+        }
+
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1rem;
+            z-index: 5;
+        }
+
+        #hud .hud-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #hud .hud-label {
+            font-size: 0.7rem;
+            color: #aaa;
+            text-transform: uppercase;
+        }
+
+        #hud .hud-value {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+
+        #hud .hud-value.best {
+            color: #ffd700;
+        }
+
+        #mobileControls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+            z-index: 5;
+        }
+
+        .control-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 5px 0;
+        }
+
+        .control-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(0, 212, 255, 0.3);
+            border: 2px solid rgba(0, 212, 255, 0.5);
+            color: #fff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .control-btn:active {
+            background: rgba(0, 212, 255, 0.6);
+            transform: scale(0.95);
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 2rem; }
+            h2 { font-size: 1.5rem; }
+            .btn { padding: 12px 30px; font-size: 1rem; }
+            .instructions { padding: 15px 20px; }
+            #mobileControls { display: block; }
+            #hud { font-size: 0.85rem; }
+        }
+
+        @media (pointer: coarse) {
+            #mobileControls { display: block; }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="hud" class="hidden">
+            <div class="hud-item">
+                <span class="hud-label">Distance</span>
+                <span id="distanceDisplay" class="hud-value">0m</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Best</span>
+                <span id="bestDisplay" class="hud-value best">0m</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Speed</span>
+                <span id="speedDisplay" class="hud-value">0</span>
+            </div>
+        </div>
+
+        <div id="mobileControls" class="hidden">
+            <div class="control-row">
+                <button class="control-btn" id="btnUp">▲</button>
+            </div>
+            <div class="control-row">
+                <button class="control-btn" id="btnLeft">◀</button>
+                <button class="control-btn" id="btnDown">▼</button>
+                <button class="control-btn" id="btnRight">▶</button>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="startScreen" class="screen">
+            <h1>🎲 Rolling Cube</h1>
+            <p class="subtitle">Roll the cube through narrow paths without falling off!</p>
+            
+            <div id="startHighScore" class="high-score-display">
+                <h3>🏆 High Score</h3>
+                <div class="score" id="startHighScoreValue">0m</div>
+                <div class="player" id="startHighScorePlayer">-</div>
+            </div>
+
+            <div id="startLeaderboard" class="leaderboard hidden">
+                <h3>📊 Top Scores</h3>
+                <div id="startLeaderboardList"></div>
+            </div>
+            
+            <div class="instructions">
+                <h3>🎮 Controls</h3>
+                <p>
+                    <strong>Desktop:</strong> Arrow keys to move<br>
+                    ↑ Speed up | ↓ Brake | ← → Steer<br><br>
+                    <strong>Mobile:</strong> Use on-screen buttons
+                </p>
+            </div>
+
+            <div class="name-input-container">
+                <label for="playerNameInput">Your Name</label>
+                <input type="text" id="playerNameInput" placeholder="Enter name" maxlength="15">
+            </div>
+            
+            <button class="btn btn-primary" id="startBtn">Start Game</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="screen hidden">
+            <h2>💀 Game Over!</h2>
+            <p class="subtitle">You fell off the path!</p>
+            <div id="gameOverNewHighScore" class="new-high-score hidden">🎉 New High Score!</div>
+            <p class="stats">Distance: <span id="finalDistance">0</span>m</p>
+            <p class="stats">High Score: <span id="gameOverHighScore">0</span>m</p>
+            
+            <div id="gameOverLeaderboard" class="leaderboard">
+                <h3>📊 Top Scores</h3>
+                <div id="gameOverLeaderboardList"></div>
+            </div>
+            
+            <button class="btn btn-secondary" id="restartBtn">Try Again</button>
+            <button class="btn btn-primary" id="menuBtn">Main Menu</button>
+        </div>
+
+        <!-- Victory Screen -->
+        <div id="victoryScreen" class="screen hidden">
+            <h1>🎉 Level Complete!</h1>
+            <p class="subtitle">Amazing! You reached the end!</p>
+            <div id="victoryNewHighScore" class="new-high-score hidden">🏆 New High Score!</div>
+            <p class="stats">Final Distance: <span id="victoryDistance">0</span>m</p>
+            <p class="stats">High Score: <span id="victoryHighScore">0</span>m</p>
+            
+            <div id="victoryLeaderboard" class="leaderboard">
+                <h3>📊 Top Scores</h3>
+                <div id="victoryLeaderboardList"></div>
+            </div>
+            
+            <button class="btn btn-primary" id="nextLevelBtn">Play Again</button>
+            <button class="btn btn-secondary" id="victoryMenuBtn">Main Menu</button>
+        </div>
+    </div>
+
+    <script>
+        // Game Configuration
+        const CONFIG = {
+            pathWidth: 80,
+            cubeSize: 30,
+            gravity: 0.5,
+            maxSpeed: 8,
+            acceleration: 0.15,
+            deceleration: 0.05,
+            turnSpeed: 4,
+            pathLength: 3000,
+            segmentLength: 100
+        };
+
+        // Game State
+        let gameState = {
+            running: false,
+            cube: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rotation: 0 },
+            camera: { x: 0, y: 150, z: 0 },
+            path: [],
+            distance: 0,
+            speed: 0,
+            falling: false,
+            won: false
+        };
+
+        // Player Data
+        let playerData = {
+            name: '',
+            highScore: 0,
+            scores: [],
+            lastPlayerName: ''
+        };
+
+        // Input State
+        let keys = {
+            up: false,
+            down: false,
+            left: false,
+            right: false
+        };
+
+        // Canvas and Context
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // DOM Elements
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const victoryScreen = document.getElementById('victoryScreen');
+        const hud = document.getElementById('hud');
+        const mobileControls = document.getElementById('mobileControls');
+        const playerNameInput = document.getElementById('playerNameInput');
+
+        // Game ID for Applaa storage
+        const GAME_ID = 'rolling-cube';
+
+        // Initialize
+        function init() {
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Initialize high score display to 0 immediately
+            updateHighScoreDisplays();
+            
+            // Load game data
+            loadGameData();
+            
+            // Setup controls
+            setupKeyboardControls();
+            setupMobileControls();
+            setupButtons();
+        }
+
+        function resizeCanvas() {
+            const container = document.getElementById('gameContainer');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+
+        // Applaa Game Storage Integration
+        function loadGameData() {
+            // Request data from Applaa storage
+            window.parent.postMessage({
+                type: 'applaa-game-load-data',
+                gameId: GAME_ID
+            }, '*');
+        }
+
+        function saveScore(playerName, score) {
+            window.parent.postMessage({
+                type: 'applaa-game-save-score',
+                gameId: GAME_ID,
+                playerName: playerName,
+                score: score
+            }, '*');
+        }
+
+        // Listen for Applaa storage responses
+        window.addEventListener('message', (event) => {
+            if (event.data.type === 'applaa-game-data-loaded') {
+                const data = event.data.data;
+                if (data) {
+                    playerData.highScore = data.highScore || 0;
+                    playerData.scores = data.scores || [];
+                    playerData.lastPlayerName = data.lastPlayerName || '';
+                    
+                    // Pre-fill player name
+                    if (playerData.lastPlayerName) {
+                        playerNameInput.value = playerData.lastPlayerName;
+                    }
+                    
+                    updateHighScoreDisplays();
+                    updateLeaderboards();
+                }
+            } else if (event.data.type === 'applaa-game-score-saved') {
+                const data = event.data.data;
+                if (data) {
+                    playerData.highScore = data.highScore || 0;
+                    playerData.scores = data.scores || [];
+                    updateHighScoreDisplays();
+                    updateLeaderboards();
+                }
+            }
+        });
+
+        function updateHighScoreDisplays() {
+            const highScoreText = playerData.highScore + 'm';
+            const playerText = playerData.lastPlayerName || '-';
+            
+            // Start screen
+            document.getElementById('startHighScoreValue').textContent = highScoreText;
+            document.getElementById('startHighScorePlayer').textContent = playerText;
+            
+            // HUD
+            document.getElementById('bestDisplay').textContent = highScoreText;
+            
+            // Game over
+            document.getElementById('gameOverHighScore').textContent = playerData.highScore;
+            
+            // Victory
+            document.getElementById('victoryHighScore').textContent = playerData.highScore;
+        }
+
+        function updateLeaderboards() {
+            const topScores = playerData.scores.slice(0, 5);
+            
+            const createLeaderboardHTML = (scores) => {
+                if (scores.length === 0) return '<p style="color:#666;text-align:center;font-size:0.9rem;">No scores yet</p>';
+                return scores.map((s, i) => `
+                    <div class="leaderboard-entry">
+                        <span class="rank">${i + 1}.</span>
+                        <span class="name">${s.playerName || 'Anonymous'}</span>
+                        <span class="entry-score">${s.score}m</span>
+                    </div>
+                `).join('');
+            };
+
+            const html = createLeaderboardHTML(topScores);
+            
+            document.getElementById('startLeaderboardList').innerHTML = html;
+            document.getElementById('gameOverLeaderboardList').innerHTML = html;
+            document.getElementById('victoryLeaderboardList').innerHTML = html;
+            
+            // Show leaderboard if there are scores
+            if (topScores.length > 0) {
+                document.getElementById('startLeaderboard').classList.remove('hidden');
+            }
+        }
+
+        // Controls Setup
+        function setupKeyboardControls() {
+            document.addEventListener('keydown', (e) => {
+                if (!gameState.running) return;
+                switch(e.key) {
+                    case 'ArrowUp': keys.up = true; e.preventDefault(); break;
+                    case 'ArrowDown': keys.down = true; e.preventDefault(); break;
+                    case 'ArrowLeft': keys.left = true; e.preventDefault(); break;
+                    case 'ArrowRight': keys.right = true; e.preventDefault(); break;
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                switch(e.key) {
+                    case 'ArrowUp': keys.up = false; break;
+                    case 'ArrowDown': keys.down = false; break;
+                    case 'ArrowLeft': keys.left = false; break;
+                    case 'ArrowRight': keys.right = false; break;
+                }
+            });
+        }
+
+        function setupMobileControls() {
+            const btnUp = document.getElementById('btnUp');
+            const btnDown = document.getElementById('btnDown');
+            const btnLeft = document.getElementById('btnLeft');
+            const btnRight = document.getElementById('btnRight');
+
+            const addTouchEvents = (btn, key) => {
+                btn.addEventListener('touchstart', (e) => { keys[key] = true; e.preventDefault(); });
+                btn.addEventListener('touchend', (e) => { keys[key] = false; e.preventDefault(); });
+                btn.addEventListener('mousedown', () => keys[key] = true);
+                btn.addEventListener('mouseup', () => keys[key] = false);
+                btn.addEventListener('mouseleave', () => keys[key] = false);
+            };
+
+            addTouchEvents(btnUp, 'up');
+            addTouchEvents(btnDown, 'down');
+            addTouchEvents(btnLeft, 'left');
+            addTouchEvents(btnRight, 'right');
+        }
+
+        function setupButtons() {
+            document.getElementById('startBtn').addEventListener('click', startGame);
+            document.getElementById('restartBtn').addEventListener('click', startGame);
+            document.getElementById('menuBtn').addEventListener('click', showMainMenu);
+            document.getElementById('nextLevelBtn').addEventListener('click', startGame);
+            document.getElementById('victoryMenuBtn').addEventListener('click', showMainMenu);
+        }
+
+        // Path Generation
+        function generatePath() {
+            gameState.path = [];
+            let x = 0;
+            let z = 0;
+            let direction = 0;
+
+            for (let i = 0; i < CONFIG.pathLength / CONFIG.segmentLength; i++) {
+                // Randomly change direction sometimes
+                if (i > 2 && Math.random() < 0.15) {
+                    direction += (Math.random() - 0.5) * 0.8;
+                    direction = Math.max(-0.5, Math.min(0.5, direction));
+                }
+
+                // Path width variation
+                let width = CONFIG.pathWidth;
+                if (i > 5 && Math.random() < 0.1) {
+                    width = CONFIG.pathWidth * 0.7;
+                }
+
+                // Create gaps occasionally
+                let hasGap = i > 8 && Math.random() < 0.05;
+
+                gameState.path.push({
+                    x: x,
+                    z: z,
+                    width: width,
+                    direction: direction,
+                    hasGap: hasGap,
+                    isEnd: i === Math.floor(CONFIG.pathLength / CONFIG.segmentLength) - 1
+                });
+
+                x += Math.sin(direction) * CONFIG.segmentLength;
+                z += CONFIG.segmentLength;
+            }
+        }
+
+        // Game Functions
+        function startGame() {
+            playerData.name = playerNameInput.value.trim() || 'Player';
+            
+            gameState = {
+                running: true,
+                cube: { 
+                    x: 0, 
+                    y: CONFIG.cubeSize / 2, 
+                    z: 50, 
+                    vx: 0, 
+                    vy: 0, 
+                    vz: 2, 
+                    rotation: 0 
+                },
+                camera: { x: 0, y: 150, z: -100 },
+                path: [],
+                distance: 0,
+                speed: 2,
+                falling: false,
+                won: false
+            };
+
+            keys = { up: false, down: false, left: false, right: false };
+
+            generatePath();
+
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            victoryScreen.classList.add('hidden');
+            hud.classList.remove('hidden');
+            mobileControls.classList.remove('hidden');
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function showMainMenu() {
+            gameState.running = false;
+            startScreen.classList.remove('hidden');
+            gameOverScreen.classList.add('hidden');
+            victoryScreen.classList.add('hidden');
+            hud.classList.add('hidden');
+            mobileControls.classList.add('hidden');
+            
+            updateHighScoreDisplays();
+            updateLeaderboards();
+        }
+
+        function endGame(won) {
+            gameState.running = false;
+            gameState.won = won;
+
+            const finalScore = Math.floor(gameState.distance);
+            const isNewHighScore = finalScore > playerData.highScore;
+
+            saveScore(playerData.name, finalScore);
+
+            if (isNewHighScore) {
+                playerData.highScore = finalScore;
+            }
+
+            hud.classList.add('hidden');
+            mobileControls.classList.add('hidden');
+
+            if (won) {
+                document.getElementById('victoryDistance').textContent = finalScore;
+                document.getElementById('victoryHighScore').textContent = playerData.highScore;
+                document.getElementById('victoryNewHighScore').classList.toggle('hidden', !isNewHighScore);
+                victoryScreen.classList.remove('hidden');
+            } else {
+                document.getElementById('finalDistance').textContent = finalScore;
+                document.getElementById('gameOverHighScore').textContent = playerData.highScore;
+                document.getElementById('gameOverNewHighScore').classList.toggle('hidden', !isNewHighScore);
+                gameOverScreen.classList.remove('hidden');
+            }
+        }
+
+        // Game Loop
+        function gameLoop() {
+            if (!gameState.running) return;
+
+            update();
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            const cube = gameState.cube;
+
+            if (keys.up) {
+                gameState.speed = Math.min(gameState.speed + CONFIG.acceleration, CONFIG.maxSpeed);
+            }
+            if (keys.down) {
+                gameState.speed = Math.max(gameState.speed - CONFIG.acceleration * 2, 1);
+            }
+            if (keys.left) {
+                cube.vx = -CONFIG.turnSpeed;
+            } else if (keys.right) {
+                cube.vx = CONFIG.turnSpeed;
+            } else {
+                cube.vx *= 0.9;
+            }
+
+            cube.x += cube.vx * 0.5;
+            cube.z += gameState.speed;
+            cube.rotation += gameState.speed * 0.1;
+
+            gameState.distance = cube.z / 10;
+
+            const onPath = isOnPath(cube.x, cube.z);
+            
+            if (!onPath && !gameState.falling) {
+                gameState.falling = true;
+                cube.vy = -2;
+            }
+
+            if (gameState.falling) {
+                cube.vy -= CONFIG.gravity;
+                cube.y += cube.vy;
+
+                if (cube.y < -200) {
+                    endGame(false);
+                    return;
+                }
+            }
+
+            const currentSegment = getCurrentSegment(cube.z);
+            if (currentSegment && currentSegment.isEnd) {
+                endGame(true);
+                return;
+            }
+
+            gameState.camera.x = cube.x * 0.5;
+            gameState.camera.z = cube.z - 150;
+
+            document.getElementById('distanceDisplay').textContent = Math.floor(gameState.distance) + 'm';
+            document.getElementById('speedDisplay').textContent = Math.floor(gameState.speed * 10);
+        }
+
+        function isOnPath(x, z) {
+            const segment = getCurrentSegment(z);
+            if (!segment) return false;
+            if (segment.hasGap) return false;
+
+            const pathCenterX = segment.x;
+            const halfWidth = segment.width / 2;
+
+            return x >= pathCenterX - halfWidth && x <= pathCenterX + halfWidth;
+        }
+
+        function getCurrentSegment(z) {
+            const segmentIndex = Math.floor(z / CONFIG.segmentLength);
+            return gameState.path[segmentIndex] || null;
+        }
+
+        // Rendering
+        function render() {
+            ctx.fillStyle = '#0a0a1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            drawStars();
+            drawPath();
+
+            if (!gameState.falling || gameState.cube.y > -100) {
+                drawCube();
+            }
+        }
+
+        function drawStars() {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            for (let i = 0; i < 50; i++) {
+                const x = (i * 137 + gameState.camera.z * 0.1) % canvas.width;
+                const y = (i * 89) % (canvas.height * 0.6);
+                ctx.beginPath();
+                ctx.arc(x, y, 1, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawPath() {
+            const cube = gameState.cube;
+            const visibleRange = 15;
+
+            for (let i = -2; i < visibleRange; i++) {
+                const segmentIndex = Math.floor(cube.z / CONFIG.segmentLength) + i;
+                if (segmentIndex < 0 || segmentIndex >= gameState.path.length) continue;
+
+                const segment = gameState.path[segmentIndex];
+                const nextSegment = gameState.path[segmentIndex + 1];
+
+                if (segment.hasGap) continue;
+
+                const relZ = segment.z - cube.z;
+                const screenPos = project3D(segment.x - cube.x, 0, relZ);
+
+                if (screenPos.scale <= 0) continue;
+
+                const width = segment.width * screenPos.scale;
+                const depth = CONFIG.segmentLength * screenPos.scale;
+
+                // Draw path segment with 3D effect
+                const gradient = ctx.createLinearGradient(
+                    screenPos.x - width / 2, screenPos.y,
+                    screenPos.x + width / 2, screenPos.y
+                );
+                gradient.addColorStop(0, '#1a3a5c');
+                gradient.addColorStop(0.5, '#2a5a8c');
+                gradient.addColorStop(1, '#1a3a5c');
+
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.moveTo(screenPos.x - width / 2, screenPos.y);
+                ctx.lineTo(screenPos.x + width / 2, screenPos.y);
+                ctx.lineTo(screenPos.x + width / 2, screenPos.y + depth);
+                ctx.lineTo(screenPos.x - width / 2, screenPos.y + depth);
+                ctx.closePath();
+                ctx.fill();
+
+                // Path edges (rails)
+                ctx.strokeStyle = '#00d4ff';
+                ctx.lineWidth = 2 * screenPos.scale;
+                ctx.beginPath();
+                ctx.moveTo(screenPos.x - width / 2, screenPos.y);
+                ctx.lineTo(screenPos.x - width / 2, screenPos.y + depth);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(screenPos.x + width / 2, screenPos.y);
+                ctx.lineTo(screenPos.x + width / 2, screenPos.y + depth);
+                ctx.stroke();
+
+                // Path grid lines for depth perception
+                ctx.strokeStyle = 'rgba(0, 212, 255, 0.3)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(screenPos.x - width / 2, screenPos.y);
+                ctx.lineTo(screenPos.x + width / 2, screenPos.y);
+                ctx.stroke();
+
+                // End marker
+                if (segment.isEnd) {
+                    ctx.fillStyle = '#00ff00';
+                    ctx.fillRect(screenPos.x - width / 2, screenPos.y - 10, width, 20);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = `${Math.max(12, 20 * screenPos.scale)}px Arial`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText('FINISH', screenPos.x, screenPos.y + 5);
+                }
+            }
+        }
+
+        function drawCube() {
+            const cube = gameState.cube;
+            const size = CONFIG.cubeSize;
+
+            // Project cube position
+            const screenPos = project3D(0, -cube.y, 50);
+            if (screenPos.scale <= 0) return;
+
+            const cubeSize = size * screenPos.scale * 2;
+            const x = screenPos.x;
+            const y = screenPos.y;
+
+            // Calculate rotation for rolling effect
+            const rotAngle = cube.rotation;
+            const rollOffset = Math.sin(rotAngle) * cubeSize * 0.1;
+
+            // Draw cube shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.beginPath();
+            ctx.ellipse(x, y + cubeSize * 0.6, cubeSize * 0.6, cubeSize * 0.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw 3D cube with faces
+            const faces = [];
+            
+            // Top face
+            faces.push({
+                points: [
+                    { x: x - cubeSize / 2, y: y - cubeSize },
+                    { x: x + cubeSize / 2, y: y - cubeSize },
+                    { x: x + cubeSize / 2 + cubeSize * 0.3, y: y - cubeSize + cubeSize * 0.2 },
+                    { x: x - cubeSize / 2 + cubeSize * 0.3, y: y - cubeSize + cubeSize * 0.2 }
+                ],
+                color: '#ff9933',
+                order: 3
+            });
+
+            // Front face
+            faces.push({
+                points: [
+                    { x: x - cubeSize / 2, y: y - cubeSize },
+                    { x: x + cubeSize / 2, y: y - cubeSize },
+                    { x: x + cubeSize / 2, y: y },
+                    { x: x - cubeSize / 2, y: y }
+                ],
+                color: '#ff6600',
+                order: 1
+            });
+
+            // Right face
+            faces.push({
+                points: [
+                    { x: x + cubeSize / 2, y: y - cubeSize },
+                    { x: x + cubeSize / 2 + cubeSize * 0.3, y: y - cubeSize + cubeSize * 0.2 },
+                    { x: x + cubeSize / 2 + cubeSize * 0.3, y: y + cubeSize * 0.2 },
+                    { x: x + cubeSize / 2, y: y }
+                ],
+                color: '#cc4400',
+                order: 2
+            });
+
+            // Sort and draw faces
+            faces.sort((a, b) => a.order - b.order);
+
+            faces.forEach(face => {
+                ctx.fillStyle = face.color;
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(face.points[0].x + rollOffset, face.points[0].y);
+                for (let i = 1; i < face.points.length; i++) {
+                    ctx.lineTo(face.points[i].x + rollOffset, face.points[i].y);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            });
+
+            // Add highlight
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.beginPath();
+            ctx.moveTo(x - cubeSize / 2 + rollOffset + 5, y - cubeSize + 5);
+            ctx.lineTo(x - cubeSize / 2 + rollOffset + cubeSize * 0.4, y - cubeSize + 5);
+            ctx.lineTo(x - cubeSize / 2 + rollOffset + cubeSize * 0.3, y - cubeSize + cubeSize * 0.3);
+            ctx.lineTo(x - cubeSize / 2 + rollOffset + 5, y - cubeSize + cubeSize * 0.4);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function project3D(x, y, z) {
+            const fov = 300;
+            const viewDistance = 200;
+
+            if (z <= -viewDistance) {
+                return { x: canvas.width / 2, y: canvas.height / 2, scale: 0 };
+            }
+
+            const scale = fov / (fov + z + viewDistance);
+            const screenX = canvas.width / 2 + x * scale;
+            const screenY = canvas.height * 0.6 + y * scale;
+
+            return { x: screenX, y: screenY, scale: scale };
+        }
+
+        // Start the game
+        init();
+    </script>
+</body>
+</html>
